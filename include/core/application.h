@@ -3,6 +3,7 @@
 #include <SFML/Graphics.hpp>
 #include "core/StateStack.h"
 #include "packages/AssetsResource.h"
+#include "core/FrameLimiter.h"
 #include "core/Performance.h"
 
 //应用，整个游戏就是一个应用的实例
@@ -16,6 +17,7 @@ public:
     SaveData history_data_;
     Debug debug_;
     std::unordered_map<std::string,bool> setting_;
+    FrameLimiter frame_limiter_;
 
 public:
     //窗口与应用系统资源/系统本身

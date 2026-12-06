@@ -10,7 +10,8 @@ State::State(Application &app):
 
 void State::switchOnOperation()
 {
-    app_.window_.setFramerateLimit(60);
+    //app_.window_.setFramerateLimit(60);
+    app_.frame_limiter_.resetFPS(60.0);
 }
 
 void State::switchOffOperation()

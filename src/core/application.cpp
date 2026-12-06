@@ -6,44 +6,12 @@
 Application::Application():
     stack_(*(this)),
     window_(sf::VideoMode({1280,960}),"thssm_0.1.2.0"),
-    performance_(assets_resource_.mainFont_)
-    /*
-    mainFont_("assets/fonts/abc.ttf"),
-    playerTexture_("assets/textures/player.png"),
-    enemyTexture_("assets/textures/enemy.png"),
-    bulletTexture_("assets/textures/bullet.png"),
-    score_dropTexture_("assets/textures/score_drop.png"),
-    power_dropTexture_("assets/textures/power_drop.png"),
-    child_planeTexture_("assets/textures/child_plane.png"),
-    lifeUI_("assets/textures/life.png"),
-    bombUI_("assets/textures/bomb.png"),
-    spellnumUI_("assets/textures/spell_num.png"),
-    LeiTanTexture_("assets/textures/LeiTan.png"),
-    LeiTan_AirTexture_("assets/textures/LeiTan_Air.png"),
-    overlay1Texture_("assets/textures/overlay1.png"),
-    blossom_small_bulletTexture("assets/textures/blossom_small.png"),
-    red_light_bulletTexture_("assets/textures/red_light_bullet.png"),
-    blue_light_bulletTexture_("assets/textures/blue_light_bullet.png"),
-    deep_blue_light_bulletTexture_("assets/textures/deep_blue_light_bullet.png"),
-    hitboxTexture_("assets/textures/hitbox.png"),
-    Air_1_1Texture_("assets/textures/air/air1.png"),
-    Air_1_2Texture_("assets/textures/air/air2.png"),
-    Air_1_3Texture_("assets/textures/air/air3.png"),
-    Air_1_4Texture_("assets/textures/air/air4.png"),
-    Air_1_5Texture_("assets/textures/air/air5.png"),
-    Air_1_6Texture_("assets/textures/air/air6.png"),
-    Air_1_7Texture_("assets/textures/air/air7.png"),
-    Air_1_8Texture_("assets/textures/air/air8.png"),
-    bulletsheetTexture_("assets/textures/sheets/bullet_sheet.png"),
-    bulletsheetTexture2_("assets/textures/sheets/big_bullet_sheet.png"),
-    playersheetTexture_("assets/textures/sheets/player_sheet.png"),
-    effectsheetTexture_("assets/textures/sheets/effect_sheet.png"),
-    curtain_texture1_("assets/textures/curtain1.png"),
-    void_texture_("assets/textures/void.png")
-    */
+    performance_(assets_resource_.mainFont_),
+    frame_limiter_(60.0)
 {
     window_.setVerticalSyncEnabled(false);
-    window_.setFramerateLimit(60);
+    //window_.setFramerateLimit(60);
+    window_.setFramerateLimit(0);
     gameview_.setSize({1280,960});
     gameview_.setCenter({640,480});
     applyLetterBox();
@@ -127,6 +95,7 @@ void Application::render()
     {
         performance_.startWorktime(Clock_List::DISPLAY_CLOCK2);
     }
+    frame_limiter_.wait();
     window_.display();
     if(stack_.getCurrentState()==State_Type::GameState)
     {

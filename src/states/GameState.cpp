@@ -130,12 +130,14 @@ void GameState::set_application()
     if(key_frame_interpolation_)
     {
         interpolation_num_=1;
-        app_.window_.setFramerateLimit(120);
+        app_.frame_limiter_.resetFPS(120.0);
+        //app_.window_.setFramerateLimit(120);
     }
     else
     {
         interpolation_num_=0;
-        app_.window_.setFramerateLimit(60);
+        app_.frame_limiter_.resetFPS(60.0);
+        //app_.window_.setFramerateLimit(60);
     }
 
     if(path_!=" ")
@@ -484,58 +486,32 @@ void GameState::render(sf::RenderWindow& window)
 {
     app_.performance_.startWorktime(Clock_List::RENDER_CLOCK1);
     game_window_.clear();
-    //game_window_middle_.clear();
-    for(auto it=game_window_middle_list_.begin();it!=game_window_middle_list_.end();++it)
+    for(int i=1;i<=interpolation_num_;i++)
     {
-        it->clear();
+        int slot=(2*i*(window_list_size_+1)+(interpolation_num_+1))/(2*(interpolation_num_+1))-1;
+        game_window_middle_list_[slot].clear();
     }
     origin_window_.clear();
 
-    //player_->drawwindow(window);
     player_->drawtexture(game_window_);
-    //player_->drawtexture_mid(game_window_middle_);
-    for(int i=1;i<=window_list_size_;i++)
-    {
-        player_->drawtexture_mid(game_window_middle_list_[i-1],i);
-    }
-
     dropmanager_.render(game_window_);
-    //dropmanager_.render_mid(game_window_middle_);
-    for(int i=1;i<=window_list_size_;i++)
-    {
-        dropmanager_.render_mid(game_window_middle_list_[i-1],i);
-    }
     bulletmanager_.render(game_window_);
-    //bulletmanager_.render_mid(game_window_middle_);
-    for(int i=1;i<=window_list_size_;i++)
-    {
-        bulletmanager_.render_mid(game_window_middle_list_[i-1],i);
-    }
     bombmanager_.render(game_window_);
-    //bombmanager_.render_mid(game_window_middle_);
-    for(int i=1;i<=window_list_size_;i++)
-    {
-        bombmanager_.render_mid(game_window_middle_list_[i-1],i);
-    }
     effectmanager_.render(game_window_);
-    //effectmanager_.render(game_window_middle_);
-    for(int i=1;i<=window_list_size_;i++)
-    {
-        effectmanager_.render(game_window_middle_list_[i-1]);
-    }
-
     phasecontroller_.render(game_window_);
-    //phasecontroller_.render_mid(game_window_middle_);
-    for(int i=1;i<=window_list_size_;i++)
-    {
-        phasecontroller_.render_mid(game_window_middle_list_[i-1],i);
-    }
-
     player_->drawMissShaders(game_window_);
-    //player_->drawMissShaders(game_window_middle_);
-    for(int i=1;i<=window_list_size_;i++)
+
+    for(int i=1;i<=interpolation_num_;i++)
     {
-        player_->drawMissShaders(game_window_middle_list_[i-1]);
+        int slot=(2*i*(window_list_size_+1)+(interpolation_num_+1))/(2*(interpolation_num_+1))-1;
+
+        player_->drawtexture_mid(game_window_middle_list_[slot],slot+1);
+        dropmanager_.render_mid(game_window_middle_list_[slot],slot+1);
+        bulletmanager_.render_mid(game_window_middle_list_[slot],slot+1);
+        bombmanager_.render_mid(game_window_middle_list_[slot],slot+1);
+        effectmanager_.render(game_window_middle_list_[slot]);
+        phasecontroller_.render_mid(game_window_middle_list_[slot],slot+1);
+        player_->drawMissShaders(game_window_middle_list_[slot]);
     }
 
     if(current_interpolation_)
@@ -567,12 +543,15 @@ void GameState::switchOnOperation()
     current_interpolation_=key_frame_interpolation_;
     if(key_frame_interpolation_)
     {
-        app_.window_.setFramerateLimit(120);
+        
+        //app_.window_.setFramerateLimit(120);
+        app_.frame_limiter_.resetFPS(120.0);
         interpolation_num_=1;
     }
     else
     {
-        app_.window_.setFramerateLimit(60);
+        //app_.window_.setFramerateLimit(60);
+        app_.frame_limiter_.resetFPS(60.0);
     }
 }
 
@@ -622,12 +601,15 @@ void GameState::render_mid(sf::RenderWindow& window)
         outline1_.drawwindow(window);
         outline1_.drawTexture(origin_window_);
 
-        window_sprite_.setTexture(game_window_middle_list_[(i-1)+i*(window_list_size_/(interpolation_num_+1))].getTexture());
+        int slot=(2*i*(window_list_size_+1)+(interpolation_num_+1))/(2*(interpolation_num_+1))-1;
+        //slot=std::clamp(slot,0,window_list_size_-1);
+        window_sprite_.setTexture(game_window_middle_list_[slot].getTexture());
         window.draw(window_sprite_);
         origin_window_.draw(window_sprite_);
 
         render_ui(window);
 
+        app_.frame_limiter_.wait();
         window.display();
         window.clear();
     }
@@ -691,7 +673,8 @@ void GameState::input_update()
             }
             else
             {
-                app_.window_.setFramerateLimit(120);
+                //app_.window_.setFramerateLimit(120);
+                app_.frame_limiter_.resetFPS(120.0);
             }
         }
         else
@@ -701,11 +684,13 @@ void GameState::input_update()
             if(key_frame_interpolation_)
             {
                 //app_.window_.setFramerateLimit(60);
+                app_.frame_limiter_.resetFPS(60.0);
                 interpolation_num_=7;
             }
             else
             {
-                app_.window_.setFramerateLimit(15);
+                //app_.window_.setFramerateLimit(15);
+                app_.frame_limiter_.resetFPS(15.0);
             }
         }
         else
@@ -719,7 +704,8 @@ void GameState::input_update()
             }
             else
             {
-                app_.window_.setFramerateLimit(60);
+                //app_.window_.setFramerateLimit(60);
+                app_.frame_limiter_.resetFPS(60.0);
             }
         }
 
