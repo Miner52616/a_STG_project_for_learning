@@ -42,6 +42,7 @@
 #include "manager/PhaseController.h"
 #include "manager/CollisionSystem.h"
 #include "manager/ScriptLoader.h"
+#include "mathematics/FPS_Monitor.h"
 
 class GameState:public State
 {
@@ -61,10 +62,11 @@ private:
     long long int high_score_;
     long long int score_;
 
-    sf::Clock clock_;
-    float elapsed_=0;
-    int frame_count_=0;
-    float fps_=0;
+    FPS_Monitor fps_monitor_;
+    //sf::Clock clock_;
+    //float elapsed_=0;
+    //int frame_count_=0;
+    //float fps_=0;
 
     Frame outline1_;
     Text difficulty_;
@@ -75,6 +77,7 @@ private:
     NumLine1 bullet_line_;
     NumLine1 effect_line_;
     NumLine2 fps_line_;
+    NumLine2 render_fps_line_;
     NumLine2 replay_speed_line_;//此UI只在回放时启用
     Text replay_speed_line2_;//此UI只在回放时启用
     NumLine1_1 life_line_;
@@ -179,7 +182,7 @@ protected:
     void render_mid(sf::RenderWindow& window);
     void render_ui(sf::RenderWindow& window);
     void input_update();
-    void fps_update();
+    //void fps_update();
     void clock_update();
     void continue_check();
     void handlecollision();

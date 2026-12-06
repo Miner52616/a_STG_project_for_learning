@@ -95,8 +95,9 @@ void Application::render()
     {
         performance_.startWorktime(Clock_List::DISPLAY_CLOCK2);
     }
-    frame_limiter_.wait();
     window_.display();
+    display_fps_.update();
+    frame_limiter_.wait();
     if(stack_.getCurrentState()==State_Type::GameState)
     {
         performance_.endWorktime(Clock_List::DISPLAY_CLOCK2);

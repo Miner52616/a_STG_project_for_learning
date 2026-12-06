@@ -27,6 +27,7 @@ GameState::GameState(Application &app,std::string path):
     bullet_line_(app_.assets_resource_.mainFont_),
     effect_line_(app_.assets_resource_.mainFont_),
     fps_line_(app_.assets_resource_.mainFont_),
+    render_fps_line_(app_.assets_resource_.mainFont_),
     replay_speed_line_(app_.assets_resource_.mainFont_),
     replay_speed_line2_(app_.assets_resource_.mainFont_),
     life_line_(app_.assets_resource_.mainFont_,app_.assets_resource_.lifeUI_),
@@ -217,8 +218,12 @@ void GameState::set_ui()
     effect_line_.setLineText("Effect Num");
     effect_line_.setCurrentNum(0);
     effect_line_.setMaxNum(999999999);
-    fps_line_.setLinePosition({865,810});
-    fps_line_.setLineText("Fps");
+    render_fps_line_.setLinePosition({865,810});
+    render_fps_line_.setLineText("Render Fps");
+    render_fps_line_.setCurrentNum(0);
+    render_fps_line_.setMaxNum(999999999);
+    fps_line_.setLinePosition({865,760});
+    fps_line_.setLineText("Logic Fps");
     fps_line_.setCurrentNum(0);
     fps_line_.setMaxNum(999999999);
     replay_speed_line_.setLineSize(25);
@@ -445,9 +450,11 @@ void GameState::update()
     batchmanager_.clear_empty();
     //std::cout<<"batch clear"<<std::endl;
 
-    fps_update();
+    //fps_update();
+    fps_monitor_.update();
 
-    fps_line_.setCurrentNum(fps_);
+    fps_line_.setCurrentNum(fps_monitor_.getFps());
+    render_fps_line_.setCurrentNum(app_.display_fps_.getFps());
     bullet_line_.setCurrentNum(bulletlist_.size());
     effect_line_.setCurrentNum(effectlist_.size());
     life_line_.setCurrentNum(player_->getLifeNum());
@@ -609,8 +616,9 @@ void GameState::render_mid(sf::RenderWindow& window)
 
         render_ui(window);
 
-        app_.frame_limiter_.wait();
         window.display();
+        app_.display_fps_.update();
+        app_.frame_limiter_.wait();
         window.clear();
     }
     app_.performance_.endWorktime(Clock_List::DISPLAY_CLOCK1);
@@ -634,6 +642,8 @@ void GameState::render_ui(sf::RenderWindow& window)
     bullet_line_.render(origin_window_);
     effect_line_.render(window);
     effect_line_.render(origin_window_);
+    render_fps_line_.render(window);
+    render_fps_line_.render(origin_window_);
     fps_line_.render(window);
     fps_line_.render(origin_window_);
     if(replay_mode_)
@@ -684,7 +694,7 @@ void GameState::input_update()
             if(key_frame_interpolation_)
             {
                 //app_.window_.setFramerateLimit(60);
-                app_.frame_limiter_.resetFPS(60.0);
+                //app_.frame_limiter_.resetFPS(60.0);
                 interpolation_num_=7;
             }
             else
@@ -788,6 +798,7 @@ void GameState::input_update()
     }
 }
 
+/*
 void GameState::fps_update()
 {
     float dt=clock_.restart().asSeconds();
@@ -798,15 +809,19 @@ void GameState::fps_update()
     {
         fps_=frame_count_/elapsed_;
         
+        
         if(current_interpolation_)
         {
             fps_=fps_*(interpolation_num_+1);
         }
+            
 
         frame_count_=0;
         elapsed_=0;
     }
 }
+    */
+
 
 void GameState::clock_update()
 {

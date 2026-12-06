@@ -5,6 +5,7 @@
 #include "packages/AssetsResource.h"
 #include "core/FrameLimiter.h"
 #include "core/Performance.h"
+#include "mathematics/FPS_Monitor.h"
 
 //应用，整个游戏就是一个应用的实例
 class Application
@@ -18,6 +19,7 @@ public:
     Debug debug_;
     std::unordered_map<std::string,bool> setting_;
     FrameLimiter frame_limiter_;
+    FPS_Monitor display_fps_;
 
 public:
     //窗口与应用系统资源/系统本身
