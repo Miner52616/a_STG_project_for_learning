@@ -1,6 +1,8 @@
 #pragma once
 #include "phases/Phase.h"
 #include <sol/sol.hpp>
+#include "core/ContentAPI.h"
+#include "EngineSDK/EngineBehavior.h"
 
 class LuaManager;
 class Resource;
@@ -12,22 +14,48 @@ class Boss;
 class Entity;
 class Behavior;
 
+
+using BehaviorCreator=std::function<std::unique_ptr<Behavior>(Entity*,const sol::table&)>;
+
+/*
+using BehaviorRawCreator=Behavior*(*)(Entity*,const sol::table&);
+using BehaviorDestory=void(*)(Behavior*);
+
+struct BehaviorDeleter
+{
+    BehaviorDestory destory_;
+
+    void operator()(Behavior* behavior)
+    {
+        if(behavior)
+        {
+            destory_(behavior);
+        }
+    }
+};
+*/
+
 class BFactory
 {
 private:
     Resource* resource_;
     YellowPage* yellowpage_;
+    EngineRunTimeAPI engine_api_;
 
 public:
-    using BehaviorCreator=std::function<std::unique_ptr<Behavior>(Entity*,const sol::table&)>;
+    //using BehaviorCreator=std::function<std::unique_ptr<Behavior>(Entity*,const sol::table&)>;
 private:
     std::unordered_map<std::string,BehaviorCreator> behaviorregistry_;
+    std::unordered_map<std::string,BehaviorRawCreator> behaviorrawregistry_;
+    std::unordered_map<std::string,BehaviorDestory> behaviordestoryregistry_;
 public:
     BFactory();
     void registerBehavior(const std::string& name,BehaviorCreator creator);
+    void registerBehavior(const std::string& name,BehaviorRawCreator creator,BehaviorDestory destory);
     void setResource(Resource* resource);
     void setYellowPage(YellowPage* yellowpage);
     std::unique_ptr<Behavior> buildBehavior(Entity* enemy,const sol::table& behaviorscript);
+    std::unique_ptr<EngineBehavior,EngineBehaviorDeleter> buildDLLBehavior(Entity* enemy,const sol::table& behaviorscript);
 }; 
 
 class SFactory
@@ -41,6 +69,7 @@ public:
     void setResource(Resource* resource);
     void setYellowPage(YellowPage* yellowpage);
     std::unique_ptr<SpellPhase> buildSpell(Boss* boss,const sol::table& enemyscript);
+    void registerBehavior(const std::string& name,BehaviorRawCreator creator,BehaviorDestory destory);
 };
 
 class EFactory
@@ -54,6 +83,7 @@ public:
     void setResource(Resource* resource);
     void setYellowPage(YellowPage* yellowpage);
     std::unique_ptr<Enemy> buildEnemy(const sol::table& spellscript);
+    void registerBehavior(const std::string& name,BehaviorRawCreator creator,BehaviorDestory destory);
 };
 
 class PFactory
@@ -74,6 +104,7 @@ public:
     void setResource(Resource* resource);
     void setYellowPage(YellowPage* yellowpage);
     std::unique_ptr<Phase> buildPhase(const sol::table& phasescript);
+    void registerBehavior(const std::string& name,BehaviorRawCreator creator,BehaviorDestory destory);
 };
 
 class ScriptLoader
@@ -89,4 +120,5 @@ public:
     void setResource(Resource* resource);
     void setYellowPage(YellowPage* yellowpage);
     void loadPhase(const std::string& path);
+    void registerBehavior(const std::string& name,BehaviorRawCreator creator,BehaviorDestory destory);
 }; 

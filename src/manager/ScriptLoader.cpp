@@ -24,6 +24,8 @@
 #include "behaviors/behaviors/BreezyBlossom3.h"
 #include "behaviors/behaviors/BreezyBlossom4.h"
 #include "behaviors/behaviors/DivideSea.h"
+#include "behaviors/DllBehavior.h"
+#include "core/EngineAPI.h"
 #include <iostream>
 #include <sol/sol.hpp>
 
@@ -63,6 +65,11 @@ void ScriptLoader::loadPhase(const std::string& path)
     }
     std::cout<<"Script Successfully Loaded"<<std::endl;
     std::cout<<"-------------------------------------"<<std::endl;
+}
+
+void ScriptLoader::registerBehavior(const std::string& name,BehaviorRawCreator creator,BehaviorDestory destory)
+{
+    Pfactory_.registerBehavior(name,creator,destory);
 }
 
 //********************************************** */
@@ -156,6 +163,12 @@ std::unique_ptr<Phase> PFactory::buildPhase(const sol::table& phasescript)
     return nullptr;
 }
 
+void PFactory::registerBehavior(const std::string& name,BehaviorRawCreator creator,BehaviorDestory destory)
+{
+    Efactory_.registerBehavior(name,creator,destory);
+    Sfactory_.registerBehavior(name,creator,destory);
+}
+
 //*********************************************** */
 
 void EFactory::setResource(Resource* resource)
@@ -191,6 +204,11 @@ std::unique_ptr<Enemy> EFactory::buildEnemy(const sol::table& enemyscript)
     }
 
     return std::move(enemy);
+}
+
+void EFactory::registerBehavior(const std::string& name,BehaviorRawCreator creator,BehaviorDestory destory)
+{
+    Bfactory_.registerBehavior(name,creator,destory);
 }
 
 /************************************************* */
@@ -232,10 +250,22 @@ std::unique_ptr<SpellPhase> SFactory::buildSpell(Boss* boss,const sol::table& sp
     return std::move(spell);
 }
 
+void SFactory::registerBehavior(const std::string& name,BehaviorRawCreator creator,BehaviorDestory destory)
+{
+    Bfactory_.registerBehavior(name,creator,destory);
+}
+
 /************************************************* */
 
 BFactory::BFactory()
 {
+    engine_api_.getPlayerPosition=getPlayerPosition;
+    engine_api_.getPosition=getPosition;
+    engine_api_.createBullet=createBullet;
+    engine_api_.createBatch=createBatch;
+    engine_api_.bundleBatch=bundleBatch;
+    engine_api_.getAssetResource=getAssetResource;
+
     registerBehavior("MoveToRandom1",
         [this](Entity* enemy,const sol::table& behaviorscript)
         {
@@ -425,6 +455,12 @@ void BFactory::registerBehavior(const std::string& name,BehaviorCreator creator)
     behaviorregistry_[name]=creator;
 }
 
+void BFactory::registerBehavior(const std::string& name,BehaviorRawCreator creator,BehaviorDestory destory)
+{
+    behaviorrawregistry_[name]=creator;
+    behaviordestoryregistry_[name]=destory;
+}
+
 void BFactory::setResource(Resource* resource)
 {
     resource_=resource;
@@ -443,6 +479,43 @@ std::unique_ptr<Behavior> BFactory::buildBehavior(Entity* enemy,const sol::table
     if(it!=behaviorregistry_.end())
     {
         return it->second(enemy,behaviorscript);
+    }
+
+    auto it_raw=behaviorrawregistry_.find(type);
+    auto it_destory=behaviordestoryregistry_.find(type);
+    if(it_raw!=behaviorrawregistry_.end() && it_destory!=behaviordestoryregistry_.end())
+    {
+        std::unique_ptr<DllBehavior> behavior=std::make_unique<DllBehavior>(resource_,yellowpage_);
+        std::unique_ptr<EngineBehavior,EngineBehaviorDeleter> enginebehavior=buildDLLBehavior(enemy,behaviorscript);
+
+        behavior->setBehavior(std::move(enginebehavior));
+
+        return std::move(behavior);
+    }
+
+    std::cout << "Unknown Behavior: " << type << std::endl;
+    std::cout<<"bug in buildBehavior!"<<std::endl;
+    return nullptr;
+}
+
+std::unique_ptr<EngineBehavior,EngineBehaviorDeleter> BFactory::buildDLLBehavior(Entity* enemy,const sol::table& behaviorscript)
+{
+    std::string type=behaviorscript["type"];
+
+    auto it_raw=behaviorrawregistry_.find(type);
+    auto it_destory=behaviordestoryregistry_.find(type);
+    if(it_raw!=behaviorrawregistry_.end() && it_destory!=behaviordestoryregistry_.end())
+    {
+        BehaviorRawCreator raw_creator=it_raw->second;
+        BehaviorDestory destory=it_destory->second;
+
+        EngineResource engine_resource;
+        engine_resource.entity_=reinterpret_cast<void*>(enemy);
+        engine_resource.resource_=reinterpret_cast<void*>(resource_);
+        engine_resource.yellopage_=reinterpret_cast<void*>(yellowpage_);
+        std::unique_ptr<EngineBehavior,EngineBehaviorDeleter> behavior(raw_creator(engine_resource,engine_api_,behaviorscript),EngineBehaviorDeleter{destory});
+
+        return std::move(behavior);
     }
 
     std::cout << "Unknown Behavior: " << type << std::endl;
