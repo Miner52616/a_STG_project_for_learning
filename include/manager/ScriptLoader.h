@@ -1,7 +1,7 @@
 #pragma once
 #include "phases/Phase.h"
 #include <sol/sol.hpp>
-#include "core/ContentAPI.h"
+#include "EngineSDK/ContentAPI.h"
 #include "EngineSDK/EngineBehavior.h"
 
 class LuaManager;

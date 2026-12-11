@@ -8,7 +8,7 @@
 class EngineBehavior;
 class EngineBulletConfig;
 class EngineEffectConfig;
-class EngineBatchConfig;//BatchConfig由于没有STL对象，直接作为SDK基类使用
+class EngineBatchConfig;
 struct EngineRegisterAPI;
 struct EngineResource;
 struct EngineRunTimeAPI;

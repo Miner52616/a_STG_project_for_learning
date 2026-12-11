@@ -1,5 +1,6 @@
 #pragma once
 #include <functional>
+#include "EngineSDK/EngineBatchConfig.h"
 
 class Batch;
 
@@ -10,4 +11,8 @@ public:
     int target_time_=1;
     int target_time2_=1;
     int target_time3_=1;
+
+public:
+    BatchConfig()=default;
+    BatchConfig(EngineBatchConfig batchconfig);
 };

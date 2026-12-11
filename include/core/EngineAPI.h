@@ -1,6 +1,6 @@
 #pragma once
 #include "EngineSDK/EngineMathematics.h"
-#include "core/ContentAPI.h"
+#include "EngineSDK/ContentAPI.h"
 
 void registerBehavior(void* scriptloader,const char* name,BehaviorRawCreator creator,BehaviorDestory destory);
 

@@ -1,5 +1,6 @@
 #pragma once
 #include <SFML/Graphics.hpp>
+#include "EngineSDK/EngineEffectConfig.h"
 
 enum class EffectType
 {
@@ -39,6 +40,7 @@ public:
 
 public:
     EffectConfig(sf::Texture& texture_);
+    EffectConfig(EngineEffectConfig engineeffectconfig);
 };
 
 class OverlayConfig

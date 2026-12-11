@@ -1,5 +1,5 @@
 #pragma once
-#include "core/ContentAPI.h"
+#include "EngineSDK/ContentAPI.h"
 
 class EngineBehavior
 {

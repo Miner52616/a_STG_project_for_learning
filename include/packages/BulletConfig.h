@@ -6,6 +6,7 @@
 #include <functional>
 #include "packages/Resource.h"
 #include "packages/YellowPage.h"
+#include "EngineSDK/EngineBulletConfig.h"
 
 enum class BulletClasses
 {
@@ -47,6 +48,10 @@ public:
     bool active_=false;
     int* phase_=nullptr;
     bool* trigger_=nullptr;
+
+public:
+    ShareConfig();
+    ShareConfig(EngineShareConfig engine_shareconfig);
 };
 
 class BulletConfig
@@ -98,5 +103,6 @@ public:
 
 public:
     BulletConfig(sf::Texture& texture);
+    BulletConfig(EngineBulletConfig enginebulletconfig);
     void setClock1(int target);
 };

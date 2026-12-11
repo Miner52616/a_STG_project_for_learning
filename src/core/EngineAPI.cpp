@@ -6,6 +6,7 @@
 #include "packages/Resource.h"
 #include "packages/YellowPage.h"
 #include "entities/Entity.h"
+#include "dll_port/TranslateTool.h"
 
 class BulletConfig;
 class EffectConfig;
@@ -36,19 +37,25 @@ Vector2f getPosition(void* entity)
 //后续完善了公共基类转引擎内部类再补上
 void createBullet(void* resource,EngineBulletConfig* bulletconfig,EngineEffectConfig* effectconfig)
 {
-    ;
+    Resource* resource_ptr=reinterpret_cast<Resource*>(resource);
+    BulletConfig bullet_config=BulletConfigTranslate(bulletconfig);
+    EffectConfig effect_config=EffectConfigTranslate(effectconfig);
+    resource_ptr->bulletmanager_.add_process(&bullet_config,&effect_config);
 }
 
 //后续完善了公共基类转引擎内部类再补上
 void* createBatch(void* resource,EngineBatchConfig* batchconfig)
 {
-    return nullptr;
+    Resource* resource_ptr=reinterpret_cast<Resource*>(resource);
+    BatchConfig batch_config=BatchConfigTranslate(batchconfig);
+    return resource_ptr->batchmanager_.add_process(&batch_config);
 }
 
 //后续完善了公共基类转引擎内部类再补上
 void bundleBatch(void* batch,EngineBulletConfig* bulletconfig)
 {
-    ;
+    Batch* batch_ptr=reinterpret_cast<Batch*>(batch);
+    batch_ptr->bundle_config(bulletconfig);
 }
 
 //后续完善了资源注册后再补上

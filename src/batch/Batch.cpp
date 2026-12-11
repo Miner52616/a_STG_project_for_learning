@@ -1,5 +1,6 @@
 #include "batch/Batch.h"
 #include "packages/BulletConfig.h"
+#include "EngineSDK/EngineBulletConfig.h"
 
 void copyBatchConfig(BatchConfig* copy,const BatchConfig* origin)
 {
@@ -34,6 +35,14 @@ void Batch::bundle_config(BulletConfig* config)
     config->shareconfig_.phase_=&phase_;
     config->shareconfig_.trigger_=&trigger_;
     config->shareconfig_.batch_=this;
+}
+
+void Batch::bundle_config(EngineBulletConfig* config)
+{
+    config->shareconfig_.active_=true;
+    config->shareconfig_.phase_=&phase_;
+    config->shareconfig_.trigger_=&trigger_;
+    config->shareconfig_.batch_=reinterpret_cast<void*>(this);
 }
 
 void Batch::add_bullet()

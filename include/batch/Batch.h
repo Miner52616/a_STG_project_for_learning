@@ -4,6 +4,7 @@
 #include "packages/BatchConfig.h"
 
 class BulletConfig;
+class EngineBulletConfig;
 
 //同一组弹幕的子弹的共享数据由一个batch进行维护
 //子弹有哪些共享数据，batch就要管理哪些共享数据
@@ -27,6 +28,7 @@ public:
     Batch(const BatchConfig* batchconfig);
     int get_current_num();
     void bundle_config(BulletConfig* config);
+    void bundle_config(EngineBulletConfig* config);
     void add_bullet();
     bool get_add_finished();
     void set_add_finished();
