@@ -8,7 +8,8 @@ Application::Application():
     window_(sf::VideoMode({1280,960}),"thssm_0.1.2.0"),
     performance_(assets_resource_.mainFont_),
     frame_limiter_(60.0),
-    asset_register_loader_(lua_,assets_resource_)
+    asset_register_loader_(lua_,assets_resource_),
+    dll_register_loader_(lua_,dll_content_list_)
 {
     window_.setVerticalSyncEnabled(false);
     //window_.setFramerateLimit(60);
@@ -26,6 +27,7 @@ Application::Application():
     debug_=lua_.loadDebug();
     performance_.setActive(debug_.debug_information_);
     asset_register_loader_.loadAssets("lua_files/assets.lua");
+    dll_register_loader_.loadDll("lua_files/dlls.lua");
 
     std::cout <<"------------------------------------------"<<std::endl;
     std::cout <<"Playing Manual"<<std::endl;

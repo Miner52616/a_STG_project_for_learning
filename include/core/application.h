@@ -6,7 +6,10 @@
 #include "core/FrameLimiter.h"
 #include "core/Performance.h"
 #include "dll_port/AssetRegisterLoader.h"
+#include "dll_port/DllRegisterLoader.h"
 #include "mathematics/FPS_Monitor.h"
+#include "EngineSDK/ContentAPI.h"
+#include <vector>
 
 //应用，整个游戏就是一个应用的实例
 class Application
@@ -15,6 +18,7 @@ public:
     //字体，图片，遮罩，存档配置资源
     //其它资源通过application指针或者引用使用
     AssetsResource assets_resource_;
+    std::vector<ContentAPI> dll_content_list_;
 
     SaveData history_data_;
     Debug debug_;
@@ -28,9 +32,13 @@ public:
     sf::View gameview_;
     sf::RenderWindow window_;
     LuaManager lua_;
-    AssetRegisterLoader asset_register_loader_;
     StateStack stack_;
     Performance performance_;
+
+private:
+    AssetRegisterLoader asset_register_loader_;
+    DllRegisterLoader dll_register_loader_;
+
 
 private:
     void loadSetting();

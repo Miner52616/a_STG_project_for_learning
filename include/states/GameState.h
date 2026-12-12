@@ -43,6 +43,7 @@
 #include "manager/CollisionSystem.h"
 #include "manager/ScriptLoader.h"
 #include "mathematics/FPS_Monitor.h"
+#include "EngineSDK/ContentAPI.h"
 
 class GameState:public State
 {
@@ -146,6 +147,8 @@ private:
 
     std::unique_ptr<Resource> resource_;
     std::unique_ptr<YellowPage> yellowpage_;
+
+    EngineRegisterAPI engine_register_api_;
 
 public:
     void processEvent(sf::RenderWindow& window,const std::optional<sf::Event> event) override;  //处理被分发到的事件

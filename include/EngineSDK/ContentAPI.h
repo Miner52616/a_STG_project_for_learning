@@ -43,7 +43,7 @@ struct EngineRunTimeAPI
 
 struct ContentAPI
 {
-    void (*registerBehavior)(const EngineRegisterAPI* engineAPI);
+    void (*registerBehavior_)(const EngineRegisterAPI* engineAPI);
 };
 
 extern "C"

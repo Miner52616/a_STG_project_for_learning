@@ -7,6 +7,7 @@
 #include "core/Application.h"
 #include "collision/CollisionCheck.h"
 #include "mathematics/mathematics.h"
+#include "core/EngineAPI.h"
 #include <iostream>
 #include <fstream>
 
@@ -47,7 +48,8 @@ GameState::GameState(Application &app,std::string path):
     effectmanager_(effectlist_,overlaylist_,effectfactory_),
     collisionsystem_(bulletlist_,droplist_,bomblist_),
     phasecontroller_(phaselist_),
-    scriptloader_(app_.lua_)
+    scriptloader_(app_.lua_),
+    engine_register_api_(&scriptloader_,registerBehavior)
 {
     std::cout<<"/////////////////////////////////////////////////////////////"<<std::endl;
     std::cout<<"Game Loading..."<<std::endl;
@@ -125,6 +127,11 @@ GameState::~GameState()
 
 void GameState::set_application()
 {
+    //注册Dll中行为
+    for(auto it=app_.dll_content_list_.begin();it!=app_.dll_content_list_.end();++it)
+    {
+        it->registerBehavior_(&engine_register_api_);
+    }
     //设置窗口
     key_frame_interpolation_=app_.setting_["游戏与回放插帧"];
     current_interpolation_=key_frame_interpolation_;
