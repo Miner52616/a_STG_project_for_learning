@@ -20,7 +20,7 @@ public:
     float v2_=0;
     int color_alpha_=255;
     Vector2f direction_={0,0};
-    void* texture_;
+    void* texture_=nullptr;
     int texturelist_size_=0;
     int current_texture_num_=0;
     bool random_rotate_=true;

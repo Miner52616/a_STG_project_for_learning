@@ -61,5 +61,6 @@ void bundleBatch(void* batch,EngineBulletConfig* bulletconfig)
 //后续完善了资源注册后再补上
 void* getAssetResource(void* resource,const char* name)
 {
-    return nullptr;
+    Resource* resource_ptr=reinterpret_cast<Resource*>(resource);
+    return reinterpret_cast<void*>(resource_ptr->app_.getRegisteredTexture(name));
 }

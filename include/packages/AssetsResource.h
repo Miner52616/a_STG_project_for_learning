@@ -1,5 +1,7 @@
 #pragma once
 #include <SFML/Graphics.hpp>
+#include <unordered_map>
+#include <string>
 
 class AssetsResource
 {
@@ -44,6 +46,10 @@ public:
 
     sf::Shader color_flip_;
 
+    std::unordered_map<std::string, sf::Texture> texture_registry_;
+
 public:
     AssetsResource();
+    void registerTexture(const std::string& name, const std::string& path);
+    sf::Texture* getRegisteredTexture(std::string name);
 };

@@ -1,4 +1,5 @@
 #include "packages/AssetsResource.h"
+#include <iostream>
 
 AssetsResource::AssetsResource():
     mainFont_("assets/fonts/abc.ttf"),
@@ -35,4 +36,30 @@ AssetsResource::AssetsResource():
     void_texture_("assets/textures/void.png")
 {
     color_flip_.loadFromFile("assets/shaders/ColorFlip.frag",sf::Shader::Type::Fragment);
+}
+
+void AssetsResource::registerTexture(const std::string& name, const std::string& path)
+{
+    sf::Texture texture;
+    if (!texture.loadFromFile(path))
+    {
+        std::cout<<"Failed to load texture: "<<path<<std::endl;
+        return;
+    }
+
+    texture_registry_[name]=std::move(texture);
+}
+
+sf::Texture* AssetsResource::getRegisteredTexture(std::string name)
+{
+    auto it=texture_registry_.find(name);
+    if(it!=texture_registry_.end())
+    {
+        return &(it->second);
+    }
+    else
+    {
+        std::cout<<"Texture not found: "<<name<<std::endl;
+        return nullptr;
+    }
 }

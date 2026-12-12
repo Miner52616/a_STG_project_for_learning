@@ -5,6 +5,7 @@
 #include "packages/AssetsResource.h"
 #include "core/FrameLimiter.h"
 #include "core/Performance.h"
+#include "dll_port/AssetRegisterLoader.h"
 #include "mathematics/FPS_Monitor.h"
 
 //应用，整个游戏就是一个应用的实例
@@ -27,6 +28,7 @@ public:
     sf::View gameview_;
     sf::RenderWindow window_;
     LuaManager lua_;
+    AssetRegisterLoader asset_register_loader_;
     StateStack stack_;
     Performance performance_;
 
