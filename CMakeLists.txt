@@ -1,87 +1,135 @@
+
 cmake_minimum_required(VERSION 3.21)
 
 project(SFMLGame)
 
 set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-#////CMAKE寻找依赖库根目录路径，需编译请自行重新修改路径！////
 set(CMAKE_PREFIX_PATH "C:/msys64/mingw64")
 
 # ======================
-# ccache 编译缓存
+# ccache
 # ======================
+
 find_program(CCACHE_PROGRAM ccache HINTS "${CMAKE_PREFIX_PATH}/bin")
 
 if(CCACHE_PROGRAM)
     set(CMAKE_CXX_COMPILER_LAUNCHER
         ${CMAKE_COMMAND} -E env CCACHE_SLOPPINESS=time_macros ${CCACHE_PROGRAM})
-    message(STATUS "ccache: ${CCACHE_PROGRAM}")
-else()
-    message(STATUS "ccache not found, compile cache disabled")
 endif()
 
+# ======================
+# 路径
+# ======================
+
+set(ENGINE_INCLUDE_DIR "${CMAKE_SOURCE_DIR}/include")
+set(SDK_INCLUDE_DIR "${CMAKE_SOURCE_DIR}/include")
+set(CONTENT_INCLUDE_DIR "${CMAKE_SOURCE_DIR}/content/include")
+
+set(ENGINE_SOURCE_DIR "${CMAKE_SOURCE_DIR}/src/engine")
+set(SDK_SOURCE_DIR "${CMAKE_SOURCE_DIR}/src/sdk")
+set(CONTENT_SOURCE_DIR "${CMAKE_SOURCE_DIR}/content/src")
 
 # ======================
-# 项目结构
+# 收集源文件
 # ======================
 
-# 头文件目录
-include_directories(include)
+file(GLOB_RECURSE ENGINE_SOURCES
+    "${ENGINE_SOURCE_DIR}/*.cpp"
+)
 
-# 收集 cpp
-file(GLOB_RECURSE SRC_FILES src/*.cpp)
+file(GLOB_RECURSE SDK_SOURCES
+    "${SDK_SOURCE_DIR}/*.cpp"
+)
 
-# 可执行文件输出到项目根目录
-set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR})
-
-# 创建可执行文件
-add_executable(main ${SRC_FILES})
-
-# MinGW 下 PE/COFF 目标文件最多支持 32767 个 section，
-# LuaManager.cpp 这类模板密集的大 TU 会超出限制，导致链接时大量
-# "undefined reference"（符号所在 section 索引溢出）。启用大对象格式。
-if(MINGW)
-    target_compile_options(main PRIVATE -Wa,-mbig-obj)
-endif()
-
-# 预编译头加快编译速度
-target_precompile_headers(main PRIVATE
-    <SFML/Graphics.hpp>
-    <vector>
-    <memory>
+file(GLOB_RECURSE CONTENT_SOURCES
+    "${CONTENT_SOURCE_DIR}/*.cpp"
 )
 
 # ======================
-# SFML
+# 第三方依赖
 # ======================
 
-#////SFML路径，需编译请自行重新修改路径！////
 set(SFML_DIR "C:/msys64/mingw64/lib/cmake/SFML")
 
-find_package(SFML 3 REQUIRED COMPONENTS Graphics Window System)
+find_package(SFML 3 REQUIRED COMPONENTS
+    Graphics Window System
+)
 
+set(LUA_INCLUDE_DIR "C:/msys64/mingw64/include")
+set(LUA_LIBRARY "C:/msys64/mingw64/lib/liblua.dll.a")
+
+# ======================
+# Engine.exe
+# ======================
+
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY
+    "${CMAKE_SOURCE_DIR}"
+)
+
+add_executable(main
+    ${ENGINE_SOURCES}
+    ${SDK_SOURCES}
+)
+
+target_include_directories(main PRIVATE
+    "${ENGINE_INCLUDE_DIR}"
+    "${SDK_INCLUDE_DIR}"
+    "${LUA_INCLUDE_DIR}"
+    "${CONTENT_INCLUDE_DIR}"
+)
 
 target_link_libraries(main PRIVATE
     SFML::Graphics
     SFML::Window
     SFML::System
+    ${LUA_LIBRARY}
 )
 
 # ======================
-# Lua
+# Content.dll
 # ======================
 
-#////Lua安装路径，需编译请自行重新修改路径！////
-set(LUA_INCLUDE_DIR "C:/msys64/mingw64/include")
-set(LUA_LIBRARY "C:/msys64/mingw64/lib/liblua.dll.a")
-
-target_include_directories(main PRIVATE ${LUA_INCLUDE_DIR})
-
-target_link_libraries(main PRIVATE ${LUA_LIBRARY})
-
-add_custom_command(TARGET main POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy_if_different
-        $<TARGET_RUNTIME_DLLS:main>
-        $<TARGET_FILE_DIR:main>
-    COMMAND_EXPAND_LISTS
+add_library(Content SHARED
+    ${CONTENT_SOURCES}
+    ${SDK_SOURCES}
 )
+
+target_include_directories(Content PRIVATE
+    "${SDK_INCLUDE_DIR}"
+    "${LUA_INCLUDE_DIR}"
+    "${CONTENT_INCLUDE_DIR}"
+)
+
+target_link_libraries(Content PRIVATE
+    SFML::Graphics
+    SFML::Window
+    SFML::System
+    ${LUA_LIBRARY}
+)
+
+# 去掉 MinGW 默认的 lib 前缀
+set_target_properties(Content PROPERTIES
+    PREFIX ""
+    OUTPUT_NAME "Content"
+)
+
+# ======================
+# MinGW 大对象支持
+# ======================
+
+if(MINGW)
+    target_compile_options(main PRIVATE -Wa,-mbig-obj)
+    target_compile_options(Content PRIVATE -Wa,-mbig-obj)
+endif()
+
+# ======================
+# 输出路径
+# ======================
+
+set_target_properties(Content PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/content/bin"
+)
+
+add_dependencies(main Content)
