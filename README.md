@@ -2,13 +2,15 @@
 
 **这是一个学习项目**
 
-**项目主要用于学习C++和面向对象**
+**项目最开始主要用于学习C++和面向对象**
 
-**2026.12.06**
+**项目现在也被用来学习各种杂七杂八的东西，并且作为实验场地尝试各种想法**
+
+**2026.12.13**
 
 
 ## 简介
-一个使用 **C++ 和 SFML** 编写的2D STG游戏框架
+一个使用 **C++** 和 **SFML** 编写的2D STG游戏框架
 
 **重要事件节点！：**
 
@@ -34,13 +36,15 @@
 
 已完成自制的较高精度帧率限制器
 
+初步完成引擎、SDK、内容三层拆分。允许外部仅依赖 SDK 使用 C++ 编写内容
+
 **近期任务：**
 
 继续增强游戏调试的易操作性。增加开发者功能与设置项，在程序关键部分输出或打印程序运行情况
 
 整个项目进一步优化明确代码架构，删除冗余代码，解决学习过程中架构设计的遗留问题
 
-增强内容开发的便利性。提供两种内容开发模式：完全使用外部Lua定义弹幕，引擎与内容进一步分离（目前在考虑应给Lua多少表达权限，以及如何兼顾性能和表达便利性）；使用C++定义弹幕+使用Lua描述弹幕参数，增强程序性能，保证复杂弹幕流畅运行（此为现有模式）
+继续增强内容开发的便利性。目前 引擎 + DLL内容插件 + 声明式内容加载与编排 路线可提供 C++ 原生表达能力，但是需要进一步提供内容表达工具从而使内容开发不再过于纯代码描述
 
 加入其它子弹类型（包括真激光、移动硬激光、软激光（曲线激光）），增强弹幕表达力
 
@@ -51,7 +55,7 @@
 
 达到进行内容开发使用起来比较顺手的程度，然后尝试使用此框架设计一个包含道中和boss战全流程、弹幕、演出、特效都较为完善的闭环关卡
 
-固定代码架构，固定新开发功能时的思路
+稳定代码架构，并且使程序闭环后依然具备强可扩展性
 
 ......
 
@@ -155,9 +159,19 @@ Manager申请到申请后，将申请交给Factory创建对象，并将返回的
 
 目前的帧率限制手段首先保证逻辑帧率及逻辑帧时长稳定，优先保证稳定的输入采样频率以及更小的操控延迟
 
+**引擎，DLL插件式内容与Lua声明式编排/配置**
+
+引擎提供游戏运行环境，并提供各种内容开发必须的接口
+
+DLL 插件获得引擎提供的接口和资源完成内容设计
+
+引擎与 DLL 共同单向依赖 SDK ，SDK 提供接口形式、公共基类与基本工具。上文提到的“ DLL 插件获得引擎提供的接口和资源”均为句柄
+
+Lua 通过声明式编排/配置调整参数、顺序、范围等，提供选择与组合的能力
+
 ---
 
-## 开发环境
+## 项目开发环境
 
 - 操作系统：Windows 10 / 11
 - 编译器：MinGW-w64（支持 C++20）
@@ -166,7 +180,7 @@ Manager申请到申请后，将申请交给Factory创建对象，并将返回的
 
 ---
 
-## 依赖库
+## 项目依赖库
 
 - **SFML 3.0.2**
   - sfml-graphics
@@ -181,7 +195,7 @@ Manager申请到申请后，将申请交给Factory创建对象，并将返回的
 
 ---
 
-## 编译方式
+## 项目编译方式
 
 使用 CMake 进行构建和编译：
 
@@ -209,13 +223,13 @@ cmake ..
 cmake --build .
 ```
 
-main.exe将生成于./main.exe
+`main.exe` 将生成于项目根目录，`Content.dll` 将生成于 `content/bin/`。
 
 --- 
 
 ## 运行方式
 
-编译成功后，直接运行生成在根目录的可执行文件(可以直接双击main.exe)
+编译成功后，在根目录运行生成的可执行文件(可以直接双击main.exe)
 ./main.exe
 
 程序使用相对路径读取 `assets/`、`lua_files/`、`replay/`，请确保从项目根目录运行，并保证这些目录存在。
@@ -268,120 +282,231 @@ Ending剧情页面
 
 ---
 
+## 内容开发说明，如何用SDK编写一个外部行为
+
+content内的dll源码可作为编写示例
+
+**1）继承 `EngineBehavior`，实现 `update()`**
+
+```cpp
+// content/include/MyBehavior.h
+#pragma once
+#include "sdk/EngineBehavior.h"
+#include "sdk/EngineBulletConfig.h"
+
+class MyBehavior : public EngineBehavior
+{
+private:
+    EngineBulletConfig bulletconfig_;
+
+public:
+    MyBehavior(EngineResource resource, EngineRunTimeAPI api)
+        : EngineBehavior(resource, api),
+          bulletconfig_(api.getAssetResource(resource.resource_, "bullet_sheet"))
+    {
+        // 填写子弹参数
+    }
+
+    void update() override
+    {
+        // 使用 api_.createBullet(...) / api_.getRandomNum(...) 等
+    }
+
+    // 声明为static，表示这个只是这一类的注册函数，与具体的对象无关
+    static void registerBehavior(const EngineRegisterAPI* engineAPI);
+};
+
+// 自身的创建函数，见下一标题
+EngineBehavior* createMyBehavior(EngineResource resource, EngineRunTimeAPI api,
+const sol::table& table);
+// 自身的销毁函数，见下一标题
+void destroyMyBehavior(EngineBehavior* behavior);
+```
+
+**2）实现创建/销毁函数和注册函数（后续将注册）**
+
+```cpp
+void MyBehavior::registerBehavior(const EngineRegisterAPI* engineAPI)
+{
+    engineAPI->registerBehavior_(engineAPI->scriptloader_, "MyBehavior",
+                                 createMyBehavior, destroyMyBehavior);
+}
+
+EngineBehavior* createMyBehavior(EngineResource resource, EngineRunTimeAPI api,
+                                 const sol::table& table)
+{
+    return new MyBehavior(resource, api);
+}
+
+void destroyMyBehavior(EngineBehavior* behavior)
+{
+    delete behavior;
+}
+```
+
+> 因为行为对象在 DLL 内 `new`也就必须由 DLL 提供的 `destroy` 释放，跨模块 `delete` 会导致释放的位置错误。
+
+**3）导出 `getContentAPI`**
+
+```cpp
+#include "sdk/ContentAPI.h"
+#include "MyBehavior.h"
+
+static void registerAll(const EngineRegisterAPI* engineAPI)
+{
+    MyBehavior::registerBehavior(engineAPI);
+}
+
+extern "C" __declspec(dllexport)
+const ContentAPI* getContentAPI()
+{
+    static ContentAPI api;
+    api.registerBehavior_ = registerAll;
+    return &api;
+}
+```
+
+**4）在 Lua 声明中接入**
+
+`lua_files/dlls.lua`：
+
+```lua
+dll =
+{
+    "content/bin/Content.dll"
+}
+```
+
+`lua_files/assets.lua`（内容用名字取贴图）：
+
+```lua
+assettable =
+{
+    {
+        name = "bullet_sheet",
+        path = "assets/textures/sheets/bullet_sheet.png"
+    }
+}
+```
+
+`lua_files/phases.lua`（把 DLL 行为编排进符卡）：
+
+```lua
+behaviortable =
+{
+    { type = "MyBehavior" },
+    { type = "ScoreDrop1", dropconfig = { droptype = "Score", dropnum = 10 } }
+}
+```
+
+**重要的内容 DLL 接口协议**
+
+- 每个内容 DLL 都必须提供接口结构体导出函数
+
+```cpp
+extern "C" __declspec(dllexport)
+const ContentAPI* getContentAPI();
+```
+
+- 内容编写通过继承SDK中的基类行为重写虚函数完成。使用引擎接口时注意传递正确的句柄（目前没有防炸）。派生类需要提供自身的销毁函数、创建函数，以及静态的自身注册函数。
+
+```cpp
+// content/include/MyBehavior.h
+#pragma once
+#include "sdk/EngineBehavior.h"
+#include "sdk/EngineBulletConfig.h"
+
+class MyBehavior : public EngineBehavior
+{
+private:
+    EngineBulletConfig bulletconfig_;
+
+public:
+    MyBehavior(EngineResource resource, EngineRunTimeAPI api)
+        : EngineBehavior(resource, api),
+          bulletconfig_(api.getAssetResource(resource.resource_, "bullet_sheet"))
+    {
+        // 填写子弹参数
+    }
+
+    void update() override
+    {
+        // 使用 api_.createBullet(...) / api_.getRandomNum(...) 等
+    }
+
+    static void registerBehavior(const EngineRegisterAPI* engineAPI);
+};
+
+EngineBehavior* createMyBehavior(EngineResource resource, EngineRunTimeAPI api,
+                                 const sol::table& table);
+void destroyMyBehavior(EngineBehavior* behavior);
+```
+
 ## 项目结构
 
+```
 root/
-
-├─ .vscode/                 # VS Code 配置文件
-
-│  ├─ c_cpp_properties.json # C/C++ IntelliSense 与编译配置
-
-│  └─ tasks.json            # 构建任务（g++ + SFML）
-
+├─ .vscode/                     # VS Code 配置
+├─ assets/                      # 游戏资源（不进版本库）
+│  ├─ fonts/
+│  ├─ shaders/
+│  └─ textures/
 │
-
-├─ assets/                  # 游戏资源（不进版本库）
-
-│  ├─ fonts/                # 字体资源
-
-│  └─ textures/             # 贴图 / 图片资源
-
+├─ include/
+│  ├─ engine/                   # 引擎内部头文件（内容 DLL 不应包含）
+│  │  ├─ basicstates/           # 基础状态类
+│  │  ├─ batch/                 # 弹幕批管理
+│  │  ├─ behaviors/             # 引擎内置行为与 DllBehavior 包装
+│  │  ├─ bullets/               # 子弹类型
+│  │  ├─ collision/             # 碰撞检测
+│  │  ├─ core/                  # Application / StateStack / Lua / 帧率 / 性能
+│  │  ├─ dll_port/              # DLL 与资源表加载、SDK 配置转换
+│  │  ├─ effects/               # 特效
+│  │  ├─ enemies/               # 敌人
+│  │  ├─ entities/              # 实体（玩家、子弹、Boss、掉落物等）
+│  │  ├─ manager/               # 各类 Manager、Factory、CollisionSystem、ScriptLoader
+│  │  ├─ mathematics/           # 数学工具与 FPS_Monitor
+│  │  ├─ overlays/              # 演出效果与转场
+│  │  ├─ packages/              # 配置与运行时信息包（Resource、YellowPage、AssetsResource 等）
+│  │  ├─ phases/                # 阶段与符卡流程
+│  │  ├─ states/                # 各级页面（菜单、设置、回放、游戏页等）
+│  │  └─ ui/                    # UI（Button、Switch、KeyBoard、NumLine 等）
+│  │
+│  ├─ sdk/                      # 外部内容可依赖的 SDK
+│  │  ├─ ContentAPI.h           # DLL 导出协议
+│  │  ├─ EngineBehavior.h       # 内容行为基类
+│  │  ├─ EngineBulletConfig.h
+│  │  ├─ EngineEffectConfig.h
+│  │  ├─ EngineBatchConfig.h
+│  │  ├─ EngineMathematics.h
+│  │  └─ tools/Clock.h
+│  │
+│  └─ sol/                      # sol2（header-only）
 │
-
-├─ include/                 # 头文件（.h）
-
-│  ├─ basicstates/          # 基础状态类（基类、通用状态）
-
-│  ├─ batch/                # 弹幕批管理
-
-│  ├─ behaviors/            # 敌人行为（随机移动、定加速度移动等）
-
-│  ├─ collision/            # 碰撞处理算法
-
-│  ├─ core/                 # 核心系统（游戏循环、状态栈、帧率控制、Lua管理）
-
-│  │  ├─ FrameLimiter.h     # 固定帧周期限制器
-
-│  │  ├─ HighResolutionWaiter.h # Windows 高精度等待器
-
-│  │  ├─ LuaBindings.h      # 分散注册的 Lua 绑定声明
-
-│  │  ├─ LuaManager.h       # Lua 状态、设置/存档/调试脚本加载
-
-│  │  └─ LuaObject.h        # 含状态 Lua 模块的加载与调用
-
-│  ├─ effects/              # 特效
-
-│  ├─ enemies/              # 敌人
-
-│  ├─ entities/             # 游戏实体（玩家、敌人）
-
-│  ├─ lua_packages/         # 暴露给 Lua 的引擎封装（Resource / Entity / Batch）
-
-│  ├─ manager/              # 游戏页面资源、状态管理，碰撞处理系统，脚本工厂
-
-│  ├─ mathematics/          # 数学工具与 FPS_Monitor
-
-│  ├─ overlays/             # 演出效果（加载中的帷幕等）
-
-│  ├─ packages/             # 资源包裹（联系上级的资源，用于对象间联系的黄页）
-
-│  ├─ phases/               # 游戏页面状态
-
-│  ├─ sol/                  # sol2（header-only）
-
-│  ├─ states/               # 具体页面（各级菜单、设置、回放、游戏页）
-
-│  └─ ui/                   # UI（Button、Switch、KeyBoard、NumLine 等）
-
+├─ src/
+│  ├─ engine/                   # 与 include/engine 一一对应的实现
+│  │  └─ main.cpp               # 程序入口
+│  └─ sdk/                      # SDK 实现（引擎与内容共同编译）
 │
-
-├─ lua_files/               # 游戏脚本、配置与存档
-
-│  ├─ setting.lua           # 设置项
-
-│  ├─ save.lua              # 最高分与通关状态
-
-│  ├─ debug.lua             # 调试开关
-
-│  ├─ manual.lua            # 说明书文本
-
-│  ├─ endstory.lua          # 剧情文本
-
-│  └─ phases.lua            # 道中 / Boss / 符卡流程描述
-
+├─ content/                     # 外部内容模块
+│  ├─ include/                  # 内容头文件（DLLSpells.h 等）
+│  ├─ src/                      # 内容实现（Content.cpp、DLLSpells.cpp）
+│  └─ bin/                      # 构建产物 Content.dll（不进版本库）
 │
-
-├─ lua_objects/             # Lua 对象脚本（链路测试）
-
-├─ replay/                  # 回放文件（不进版本库）
-
+├─ lua_files/                   # 声明、配置与存档
+│  ├─ setting.lua               # 设置项
+│  ├─ save.lua                  # 最高分与通关状态
+│  ├─ debug.lua                 # 调试开关
+│  ├─ manual.lua                # 说明书文本
+│  ├─ endstory.lua              # 剧情文本
+│  ├─ phases.lua                # 道中 / Boss / 符卡流程编排
+│  ├─ assets.lua                # 贴图名字与路径注册表
+│  └─ dlls.lua                  # 内容 DLL 列表
 │
-
-├─ src/                     # .cpp源文件
-
-│  ├─ basicstates/
-
-│  ├─ core/
-
-│  │  └─ lua_bindings/      # sol2 类型注册，按模块分散以控制单个 TU 体积
-
-│  ├─ entities/
-
-│  ├─ lua_packages/
-
-│  ├─ states/
-
-│  ├─ ui/
-
-│  ├─ ......（与include结构一一对应）/
-
-│  └─ main.cpp              # 程序入口
-
-│
-
-├─ CMakeLists.txt           # CMake 构建配置
-
-├─ README.md                # 项目说明文档
-
-└─ main.exe                 # 编译生成的可执行文件
+├─ replay/                      # 回放文件（不进版本库）
+├─ build/                       # CMake 构建目录（不进版本库）
+├─ CMakeLists.txt               # 构建配置（main + Content 两个目标）
+├─ README.md                    # 旧版说明文档
+├─ README2.md                   # 本版说明文档
+└─ main.exe                     # 编译生成的可执行文件
+```
